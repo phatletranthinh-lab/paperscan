@@ -247,7 +247,7 @@ dialog::backdrop{background:#c9b8ee55;-webkit-backdrop-filter:blur(14px) saturat
 </section>
 <section id="v-link">
   <div class="card"><h2>Kết nối điện thoại với máy tính</h2>
-  <p class="mut">Phiên bản 10. Cần Internet để ghép nối (máy chủ công cộng PeerJS chỉ giúp hai máy tìm nhau). Dữ liệu được mã hóa giữa hai máy; thường đi thẳng, nếu mạng chặn thì đi qua máy chủ chuyển tiếp của PeerJS. Khi ghép nối, app hỏi Cloudflare quốc gia của mạng (Cloudflare thấy địa chỉ IP). Hai máy cần dùng cùng một mạng Wi-Fi.</p>
+  <p class="mut">Phiên bản 11. Cần Internet để ghép nối (máy chủ công cộng PeerJS chỉ giúp hai máy tìm nhau). Dữ liệu được mã hóa giữa hai máy; thường đi thẳng, nếu mạng chặn thì đi qua máy chủ chuyển tiếp của PeerJS. Khi ghép nối, app hỏi Cloudflare quốc gia của mạng (Cloudflare thấy địa chỉ IP). Hai máy cần dùng cùng một mạng Wi-Fi.</p>
   <p><b id="lkState" role="status"></b></p>
   <div id="dogCard" role="alert" hidden>
 <div class="dogbox">
@@ -13254,7 +13254,8 @@ function capture(){
   if(!stream||!video.videoWidth||$('#dlgEdit').open)return;
   const c=scaled(video,2600),r=detect(c);
   armed=false;stable=0;loop.shot=r.pts;
-  openEditor(c,r);
+  if(R.role==='phone'&&R.paired){sendPhoto(c);return}
+  savePhoto(c).then(()=>notify('Đã lưu ảnh vào Thư viện.'));
 }
 $('#btnStart').onclick=()=>startCam();
 $('#btnStop').onclick=stopCam;
@@ -13725,16 +13726,12 @@ async function receive(m){
   try{
     if(!/^[a-z0-9]{6,30}$/.test(m.id))return;
     if(!await DB.get('pages',m.id)){
-      const c=scaled(await loadImg(new Blob([m.buf],{type:'image/jpeg'})),2600),det=detect(c);
-      const pts=det.pts||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}],adj={brightness:0,contrast:0,sharpness:0,shadows:0,exposure:0};
-      const data=await makePage(filter(warp(c,pts,2200),'document',adj,false));
-      let doc=R.docId&&await DB.get('docs',R.docId);
-      if(!doc||doc.deleted){doc={id:uid(),name:'Từ điện thoại '+new Date().toLocaleString('vi-VN'),folder:'',fav:false,deleted:0,created:Date.now(),pages:[]};R.docId=doc.id}
-      await DB.put('pages',{id:m.id,docId:doc.id,orig:new Blob([m.buf],{type:'image/jpeg'}),...data,corners:pts,mode:'document',adj,denoise:false,rot:0});
-      doc.pages.push(m.id);doc.updated=Date.now();await DB.put('docs',doc);
-      R.review.push({id:m.id,sure:det.sure});
-      R.count++;$('#lkCount').innerHTML=`<img alt="Trang vừa nhận" src="${data.thumb}"><p>Đã nhận ${R.count} trang</p>`;
-      notify(det.pts&&det.sure.every(Boolean)?'Đã nhận ảnh.':'Đã nhận ảnh. Hãy mở tài liệu để kiểm tra 4 góc.');
+      const blob=new Blob([m.buf],{type:'image/jpeg'});
+      R.docId=await savePhoto(scaled(await loadImg(blob),2600),blob);
+      const d=await DB.get('docs',R.docId),p=await DB.get('pages',d.pages[0]);
+      await DB.put('pages',{...p,id:m.id});d.pages=[m.id];await DB.put('docs',d);await DB.del('pages',p.id);
+      R.count++;$('#lkCount').innerHTML=`<img alt="Ảnh vừa nhận" src="${p.thumb}"><p>Đã nhận ${R.count} ảnh</p>`;
+      notify('Đã nhận ảnh.');
     }
     send({t:'ack',id:m.id});nextReview();
   }catch(e){console.error(e);notify('Không lưu được ảnh từ điện thoại. Điện thoại vẫn giữ ảnh để gửi lại.')}
@@ -13816,5 +13813,122 @@ addEventListener('hashchange',fromHash);
 go('home');
 fromHash();
 </script>
+<dialog id="dlgView">
+<div class="vbar"><button data-v-a="close">‹ Thư viện</button><span id="vName"></span><button data-v-a="fav">♡</button><button data-v-a="info">ⓘ</button></div>
+<div id="vStage"><canvas id="vCv"></canvas></div><p id="vMsg"></p>
+<div id="vAdj" class="vbar" hidden></div>
+<div id="vPen" class="vbar" hidden><button data-v-a="pen">✏️ Bút</button><button data-v-a="hi">🖍 Dạ quang</button><input type="color" id="vColor" value="#ff2d55" aria-label="Màu bút"></div>
+<div id="vFil" class="vbar" hidden></div>
+<div class="vbar"><button data-v-a="prev">◀</button><button data-v-a="zout">➖</button><button data-v-a="zin">➕</button><button data-v-a="next">▶</button><button data-v-a="play">⏯ Trình chiếu</button></div>
+<div class="vbar"><button data-v-a="tAdj">🎚 Chỉnh</button><button data-v-a="tFil">🎨 Bộ lọc</button><button data-v-a="auto">✨ Tự động</button><button data-v-a="crop">✂️ Cắt</button><button data-v-a="corner">📐 Góc giấy</button><button data-v-a="rot">⟳ Xoay</button><button data-v-a="flip">⇋ Lật</button><button data-v-a="tPen">✏️ Vẽ</button><button data-v-a="undo">↶ Hoàn tác</button><button data-v-a="orig">Ảnh gốc</button></div>
+<div class="vbar"><button data-v-a="save">💾 Lưu</button><button data-v-a="share">📤 Chia sẻ</button><button data-v-a="down">⬇️ Tải về</button><button data-v-a="copy">📋 Sao chép</button><button data-v-a="print">🖨 In</button><button data-v-a="del">🗑 Xóa</button></div>
+</dialog>
+<style>
+.item img{object-fit:contain!important}
+#dlgView{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:8px;border:0;border-radius:0;background:#111;color:#fff;flex-direction:column;gap:6px}
+#dlgView[open]{display:flex}
+#dlgView .vbar{display:flex;gap:6px;overflow-x:auto;flex:none;align-items:center}
+#dlgView .vbar[hidden]{display:none}
+#dlgView button{background:#2a2a2e;color:#fff;border:0;border-radius:12px;white-space:nowrap;padding:8px 12px;box-shadow:none}
+#dlgView .vbar>:first-child{margin-left:auto}#dlgView .vbar>:last-child{margin-right:auto}
+#vName{flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#vStage{flex:1;min-height:120px;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none}
+#vCv{max-width:100%;max-height:100%}
+#vMsg{margin:0;text-align:center;font-size:13px}
+#vAdj label{font-size:12px;display:grid;min-width:130px}
+</style>
+<script>
+const V={id:null,list:[],z:1,x:0,y:0,hist:[],mode:'',dirty:false},ADJ={b:'Độ sáng',c:'Tương phản',s:'Bão hòa',w:'Độ ấm'};
+const FIL={'Gốc':{},'Sống động':{s:40,c:12},'Ấm':{w:35},'Lạnh':{w:-35},'Đen trắng':{s:-100,c:15},'Cổ điển':{s:-55,w:40},'Tài liệu':{s:-100,c:55,b:18}};
+const vc=$('#vCv');let va={b:0,c:0,s:0,w:0};
+$('#vAdj').innerHTML=Object.entries(ADJ).map(([k,n])=>`<label>${n}<input type="range" min="-100" max="100" value="0" data-k="${k}"></label>`).join('');
+$('#vFil').innerHTML=Object.keys(FIL).map(n=>`<button data-f="${n}">${n}</button>`).join('');
+function paint(src){
+  const g=ctx2(src),i=g.getImageData(0,0,src.width,src.height),d=i.data,b=va.b*1.2,c=1+va.c/100,s=1+va.s/100,w=va.w*.4;
+  for(let p=0;p<d.length;p+=4){
+    const l=.299*d[p]+.587*d[p+1]+.114*d[p+2];
+    for(let k=0;k<3;k++)d[p+k]=(l+(d[p+k]-l)*s-128)*c+128+b+(k===0?w:k===2?-w:0);
+  }
+  g.putImageData(i,0,0);
+}
+function draw(){const t=scaled(V.base,1400);vc.width=t.width;vc.height=t.height;ctx2(vc).drawImage(t,0,0);if(Object.values(va).some(Boolean))paint(vc)}
+function zoom(z){V.z=Math.min(8,Math.max(1,z));if(V.z===1)V.x=V.y=0;vc.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`}
+function reset(){va={b:0,c:0,s:0,w:0};$$('#vAdj input').forEach(i=>i.value=0);V.mode='';zoom(1);$('#vMsg').textContent=''}
+function keep(){V.hist.push({img:scaled(V.base,2600),a:{...va}});if(V.hist.length>8)V.hist.shift();V.dirty=true}
+async function viewPhoto(id){
+  const d=await DB.get('docs',id),p=await DB.get('pages',d.pages[0]);
+  V.list=(await DB.all('docs')).filter(x=>!x.deleted&&x.pages.length===1).sort((a,b)=>b.created-a.created).map(x=>x.id);
+  Object.assign(V,{id,doc:d,page:p,base:scaled(await loadImg(p.proc),2600),hist:[],dirty:false});
+  reset();draw();$('#vName').textContent=d.name;$('[data-v-a=fav]').textContent=d.fav?'♥':'♡';
+  if(!$('#dlgView').open)$('#dlgView').showModal();
+}
+function result(){const o=scaled(V.base,2600);if(Object.values(va).some(Boolean))paint(o);return o}
+async function save(){
+  if(!V.dirty)return;V.dirty=false;
+  Object.assign(V.page,await makePage(result()));await DB.put('pages',V.page);renderLib();
+}
+async function file(type='image/jpeg'){return new File([await toBlob(result(),type,.92)],'anh-'+Date.now()+(type==='image/png'?'.png':'.jpg'),{type})}
+async function step(n){await save();const i=V.list.indexOf(V.id),to=V.list[(i+n+V.list.length)%V.list.length];if(to)viewPhoto(to)}
+function stopShow(){clearInterval(V.show);V.show=0}
+function turn(flip){keep();const s=V.base,o=flip?canvas(s.width,s.height):canvas(s.height,s.width),g=ctx2(o);g.translate(o.width/2,o.height/2);flip?g.scale(-1,1):g.rotate(Math.PI/2);g.drawImage(s,-s.width/2,-s.height/2);V.base=o;draw()}
+const ACT={
+  close:async()=>{await save();$('#dlgView').close()},prev:()=>step(-1),next:()=>step(1),
+  zin:()=>zoom(V.z*1.4),zout:()=>zoom(V.z/1.4),
+  play:()=>{if(V.show)stopShow();else V.show=setInterval(()=>step(1),3000)},
+  tAdj:()=>$('#vAdj').hidden=!$('#vAdj').hidden,tFil:()=>$('#vFil').hidden=!$('#vFil').hidden,
+  tPen:()=>{const h=$('#vPen').hidden=!$('#vPen').hidden;V.mode=h?'':'pen';zoom(1)},
+  pen:()=>V.mode='pen',hi:()=>V.mode='hi',
+  crop:()=>{zoom(1);V.mode='crop';$('#vMsg').textContent='Kéo một khung trên ảnh để cắt'},
+  auto:()=>{keep();va={b:6,c:18,s:15,w:0};$$('#vAdj input').forEach(i=>i.value=va[i.dataset.k]);draw()},
+  rot:()=>turn(false),flip:()=>turn(true),
+  undo:()=>{const h=V.hist.pop();if(!h)return;V.base=h.img;va=h.a;$$('#vAdj input').forEach(i=>i.value=va[i.dataset.k]);draw()},
+  orig:async()=>{keep();V.base=scaled(await loadImg(V.page.orig),2600);reset();draw()},
+  corner:async()=>{await save();const c=scaled(await loadImg(V.page.orig),2600),det=detect(c);$('#dlgView').close();openEditor(c,det,{...V.page,corners:det.pts||V.page.corners})},
+  fav:async()=>{V.doc.fav=!V.doc.fav;await DB.put('docs',V.doc);$('[data-v-a=fav]').textContent=V.doc.fav?'♥':'♡';renderLib()},
+  info:()=>{$('#vMsg').textContent=$('#vMsg').textContent?'':`${new Date(V.doc.created).toLocaleString('vi-VN')}, ${V.base.width}×${V.base.height} px, ${Math.round(V.page.proc.size/1024)} KB`},
+  save:async()=>{V.dirty=true;await save();notify('Đã lưu ảnh.')},
+  share:async()=>deliver([await file()],true),down:async()=>deliver([await file()]),
+  copy:async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':file('image/png')})]);notify('Đã sao chép ảnh.')}catch{notify('Trình duyệt này không cho sao chép ảnh.')}},
+  print:()=>{const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);f.contentDocument.write('<img style="max-width:100%;max-height:100vh" src="'+result().toDataURL('image/jpeg',.92)+'">');f.contentDocument.close();setTimeout(()=>{f.contentWindow.print();setTimeout(()=>f.remove(),60000)},300)},
+  del:async()=>{V.doc.deleted=Date.now();await DB.put('docs',V.doc);notify('Đã chuyển vào “Đã xóa gần đây”.');V.dirty=false;$('#dlgView').close();renderLib()}
+};
+$('#dlgView').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.vA!=='play')stopShow();if(b.dataset.f){keep();va={b:0,c:0,s:0,w:0,...FIL[b.dataset.f]};$$('#vAdj input').forEach(i=>i.value=va[i.dataset.k]);draw()}else ACT[b.dataset.vA]?.()};
+$('#dlgView').addEventListener('cancel',e=>{e.preventDefault();stopShow();ACT.close()});
+$('#dlgView').addEventListener('keydown',e=>{if(e.target.type==='range')return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+$$('#vAdj input').forEach(i=>{i.onpointerdown=keep;i.oninput=()=>{va[i.dataset.k]=+i.value;V.dirty=true;draw()}});
+const pts=new Map();let start=null,gap=0;
+const at=e=>{const r=vc.getBoundingClientRect(),k=V.base.width/r.width;return{x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k,k}};
+const stage=$('#vStage');
+stage.onwheel=e=>{e.preventDefault();zoom(V.z*(e.deltaY<0?1.15:.87))};
+stage.ondblclick=()=>{if(!V.mode)zoom(V.z>1?1:2.5)};
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);gap=0;start={x:e.clientX,y:e.clientY,at:at(e),last:at(e)};if(V.mode==='pen'||V.mode==='hi')keep()};
+stage.onpointermove=e=>{
+  const old=pts.get(e.pointerId);if(!old)return;pts.set(e.pointerId,e);
+  if(pts.size===2){const[a,b]=[...pts.values()],n=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(gap)zoom(V.z*n/gap);gap=n;return}
+  if(V.mode==='pen'||V.mode==='hi'){
+    const p=at(e),g=ctx2(V.base),hi=V.mode==='hi';g.save();g.strokeStyle=$('#vColor').value;g.globalAlpha=hi?.3:1;g.lineCap=hi?'butt':'round';g.lineWidth=V.base.width/(hi?35:200);
+    g.beginPath();g.moveTo(start.last.x,start.last.y);g.lineTo(p.x,p.y);g.stroke();g.restore();start.last=p;draw();
+  }else if(!V.mode&&V.z>1){V.x+=e.clientX-old.clientX;V.y+=e.clientY-old.clientY;zoom(V.z)}
+};
+stage.onpointerup=e=>{
+  const one=pts.size===1;pts.delete(e.pointerId);if(!one||!start)return;
+  if(V.mode==='crop'){
+    const a=start.at,b=at(e),cl=(v,m)=>Math.min(m,Math.max(0,v)),x=cl(Math.min(a.x,b.x),V.base.width),y=cl(Math.min(a.y,b.y),V.base.height),w=cl(Math.max(a.x,b.x),V.base.width)-x,h=cl(Math.max(a.y,b.y),V.base.height)-y;
+    if(w>30&&h>30){keep();const o=canvas(w,h);ctx2(o).drawImage(V.base,x,y,w,h,0,0,w,h);V.base=o;V.mode='';$('#vMsg').textContent='';draw()}
+  }else if(!V.mode&&V.z===1&&Math.abs(e.clientX-start.x)>60)step(e.clientX<start.x?1:-1);
+};
+stage.onpointercancel=e=>pts.delete(e.pointerId);
+/* Mỗi lần chụp: lưu một ảnh riêng, nguyên khung hình */
+async function savePhoto(c,orig){
+  const id=uid(),docId=uid(),full=[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}],now=Date.now();
+  await DB.put('pages',{id,docId,orig:orig||await toBlob(c,'image/jpeg',.95),...await makePage(c),corners:full,mode:'original',adj:{brightness:0,contrast:0,sharpness:0,shadows:0,exposure:0},denoise:false,rot:0});
+  await DB.put('docs',{id:docId,name:'Ảnh '+new Date().toLocaleString('vi-VN'),folder:'',fav:false,deleted:0,created:now,updated:now,pages:[id]});
+  renderLib();return docId;
+}
+const drawLib=renderLib;let libQueue=Promise.resolve();renderLib=()=>libQueue=libQueue.then(drawLib,drawLib); // tránh vẽ trùng ảnh
+const openPages=openDoc;
+openDoc=async id=>{const d=await DB.get('docs',id);return d.pages.length===1?viewPhoto(id):openPages(id)};
+</script>
+
 </body>
 </html>
