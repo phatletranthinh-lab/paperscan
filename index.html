@@ -247,7 +247,7 @@ dialog::backdrop{background:#c9b8ee55;-webkit-backdrop-filter:blur(14px) saturat
 </section>
 <section id="v-link">
   <div class="card"><h2>Kết nối điện thoại với máy tính</h2>
-  <p class="mut">Phiên bản 11. Cần Internet để ghép nối (máy chủ công cộng PeerJS chỉ giúp hai máy tìm nhau). Dữ liệu được mã hóa giữa hai máy; thường đi thẳng, nếu mạng chặn thì đi qua máy chủ chuyển tiếp của PeerJS. Khi ghép nối, app hỏi Cloudflare quốc gia của mạng (Cloudflare thấy địa chỉ IP). Hai máy cần dùng cùng một mạng Wi-Fi.</p>
+  <p class="mut">Phiên bản 12. Cần Internet để ghép nối (máy chủ công cộng PeerJS chỉ giúp hai máy tìm nhau). Dữ liệu được mã hóa giữa hai máy; thường đi thẳng, nếu mạng chặn thì đi qua máy chủ chuyển tiếp của PeerJS. Khi ghép nối, app hỏi Cloudflare quốc gia của mạng (Cloudflare thấy địa chỉ IP). Hai máy cần dùng cùng một mạng Wi-Fi.</p>
   <p><b id="lkState" role="status"></b></p>
   <div id="dogCard" role="alert" hidden>
 <div class="dogbox">
@@ -13255,7 +13255,7 @@ function capture(){
   const c=scaled(video,2600),r=detect(c);
   armed=false;stable=0;loop.shot=r.pts;
   if(R.role==='phone'&&R.paired){sendPhoto(c);return}
-  savePhoto(c).then(()=>notify('Đã lưu ảnh vào Thư viện.'));
+  savePhoto(c).then(()=>notify('Đã lưu ảnh vào Thư viện.')).catch(e=>{console.error(e);notify('Không lưu được ảnh, bạn chụp lại nha.')});
 }
 $('#btnStart').onclick=()=>startCam();
 $('#btnStop').onclick=stopCam;
@@ -13918,10 +13918,12 @@ stage.onpointerup=e=>{
   }else if(!V.mode&&V.z===1&&Math.abs(e.clientX-start.x)>60)step(e.clientX<start.x?1:-1);
 };
 stage.onpointercancel=e=>pts.delete(e.pointerId);
-/* Mỗi lần chụp: lưu một ảnh riêng, nguyên khung hình */
+/* Mỗi lần chụp: tự căn góc, cắt, xử lý rồi lưu một ảnh riêng (ảnh gốc vẫn được giữ) */
 async function savePhoto(c,orig){
   const id=uid(),docId=uid(),full=[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}],now=Date.now();
-  await DB.put('pages',{id,docId,orig:orig||await toBlob(c,'image/jpeg',.95),...await makePage(c),corners:full,mode:'original',adj:{brightness:0,contrast:0,sharpness:0,shadows:0,exposure:0},denoise:false,rot:0});
+  const det=detect(c),adj={brightness:0,contrast:0,sharpness:0,shadows:0,exposure:0},mode=det.pts?ls.get('filter','document'):'original';
+  const out=det.pts?filter(warp(c,det.pts,2200),mode,adj,false):c;
+  await DB.put('pages',{id,docId,orig:orig||await toBlob(c,'image/jpeg',.95),...await makePage(out),corners:det.pts||full,mode,adj,denoise:false,rot:0});
   await DB.put('docs',{id:docId,name:'Ảnh '+new Date().toLocaleString('vi-VN'),folder:'',fav:false,deleted:0,created:now,updated:now,pages:[id]});
   renderLib();return docId;
 }
