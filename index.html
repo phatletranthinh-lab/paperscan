@@ -174,6 +174,12 @@ dialog::backdrop{background:#c9b8ee55;-webkit-backdrop-filter:blur(14px) saturat
 #lkLiveBox{position:relative;height:62vh;background:#000;border-radius:28px;overflow:hidden;margin:8px 0}
 #lkLiveBox video,#lkLiveBox canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #lkCount{text-align:center}#lkCount img{max-height:160px;border-radius:16px}
+#ring{position:relative;width:96px;height:96px;margin:0 auto 10px}
+#ring svg{width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:4.5;stroke:var(--line)}
+#ringBar{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .5s linear}
+#ring.low #ringBar{stroke:var(--acc2)}
+#ringText{position:absolute;inset:0;display:grid;place-items:center;font-variant-numeric:tabular-nums;font-size:19px}
+.warn{color:var(--bad);font-weight:700}
 </style>
 </head>
 <body>
@@ -229,7 +235,7 @@ dialog::backdrop{background:#c9b8ee55;-webkit-backdrop-filter:blur(14px) saturat
 </section>
 <section id="v-link">
   <div class="card"><h2>Kết nối điện thoại với máy tính</h2>
-  <p class="mut">Cần Internet để ghép nối (máy chủ công cộng PeerJS chỉ giúp hai máy tìm nhau). Ảnh truyền thẳng giữa hai máy, đã mã hóa. Khi ghép nối, app hỏi Cloudflare quốc gia của mạng (Cloudflare thấy địa chỉ IP). Nên dùng cùng một mạng Wi-Fi.</p>
+  <p class="mut">Phiên bản 7. Cần Internet để ghép nối (máy chủ công cộng PeerJS chỉ giúp hai máy tìm nhau). Dữ liệu được mã hóa giữa hai máy; thường đi thẳng, nếu mạng chặn thì đi qua máy chủ chuyển tiếp của PeerJS. Khi ghép nối, app hỏi Cloudflare quốc gia của mạng (Cloudflare thấy địa chỉ IP). Nên dùng cùng một mạng Wi-Fi.</p>
   <p><b id="lkState" role="status"></b></p>
   <div id="lkStart">
     <div class="row"><input type="text" id="devName" maxlength="40" aria-label="Tên thiết bị này" placeholder="Đặt tên cho máy này (không bắt buộc)"></div>
@@ -239,6 +245,7 @@ dialog::backdrop{background:#c9b8ee55;-webkit-backdrop-filter:blur(14px) saturat
     <div class="row"><input type="text" id="lkInput" placeholder="Hoặc nhập mã 10 ký tự" autocapitalize="characters" autocomplete="off" aria-label="Mã kết nối"><button id="lkEnter">Nhập mã</button></div>
   </div>
   <div id="lkHost" hidden>
+    <div id="ring" hidden><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle id="ringBar" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100"/></svg><b id="ringText"></b></div>
     <div id="lkQR"></div><p class="code" id="lkCode"></p><p class="mut" id="lkHint"></p>
     <div id="lkLiveBox" hidden><video id="lkLive" autoplay muted playsinline></video><canvas id="lkOv"></canvas></div>
     <div class="row" id="lkFullRow" hidden><button id="lkFull">Phóng to màn hình điện thoại</button></div>
@@ -290,6 +297,7 @@ dialog::backdrop{background:#c9b8ee55;-webkit-backdrop-filter:blur(14px) saturat
 
 <dialog id="dlgPair"><h2>Xác nhận ghép nối</h2>
 <p id="pairWait">⏳ Đang lấy thông tin hai thiết bị…</p>
+<div class="row" id="pairFail" hidden><button class="pri" id="pRetry">Thử lại</button><button id="pClose">Đóng</button></div>
 <form id="pairForm" hidden>
 <p class="mut">Thiết bị muốn kết nối:</p>
 <div class="card"><p>🌏 Quốc gia (mạng): <b id="pCountry"></b></p><p>🏷️ Tên thiết bị: <b id="pName"></b></p><p>💻 Thiết bị đang dùng: <b id="pType"></b></p></div>
@@ -13488,12 +13496,27 @@ if(window.PS_PWA&&'serviceWorker'in navigator){
 const R={role:null,peer:null,conn:null,code:'',key:'',pairedKey:'',docId:null,count:0,pending:new Map(),live:false,paired:false,trusted:'',pin:'',mineOK:false,theirOK:false,tries:0,review:[],seen:0,timer:0,exp:0,chain:Promise.resolve(),scan:null,lastStatus:''};
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rand=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>ABC[b%32]).join('');
-const rtcOpts=()=>({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]},...(window.PS_PEER||{})});
+const rtcOpts=()=>({debug:0,...(window.PS_PEER||{})}); // cấu hình mặc định: STUN + TURN của PeerJS
 const lnk=t=>{$('#lkState').textContent=t;$('#rmState').textContent=t};
 function send(m){if(R.conn?.open)try{R.conn.send(m)}catch(e){console.warn(e)}}
 function panel(n){for(const k of ['lkStart','lkHost'])$('#'+k).hidden=k!==n}
 
+function stopRing(){clearInterval(R.ringT);$('#ring').hidden=true}
+function startRing(){
+  stopRing();const ttl=(window.PS_TTL||300)*1000,end=Date.now()+ttl;$('#ring').hidden=false;
+  const tick=()=>{
+    if(R.role!=='host'||R.paired)return stopRing();
+    let left=end-Date.now();
+    if(left<=0){
+      if(R.pin){left=0}else{host();notify('Đã tự đổi mã QR và mã mới.');return} // đang xác nhận thì không đổi mã
+    }
+    const s=Math.ceil(left/1000);$('#ringText').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    $('#ringBar').style.strokeDashoffset=100-left/ttl*100;$('#ring').classList.toggle('low',left<60000);
+  };
+  tick();R.ringT=setInterval(tick,500);
+}
 function disconnect(tell=true){
+  stopRing();clearTimeout(R.slow);
   if(tell)send({t:'bye'});
   const p=R.peer;clearInterval(R.timer);clearTimeout(R.exp);stopQR();unshare();showLive(null);
   closePair();Object.assign(R,{role:null,peer:null,conn:null,code:'',live:false,paired:false,trusted:'',docId:null,count:0,lastStatus:''});
@@ -13514,7 +13537,7 @@ function watch(conn){
 function peerError(e){
   console.warn(e.type,e.message);
   const why={'peer-unavailable':'Không tìm thấy máy tính. Mã đã hết hạn hoặc trang trên máy tính đã đóng.','network':'Không tới được máy chủ ghép nối. Kiểm tra Internet.','server-error':'Máy chủ ghép nối đang lỗi, thử lại sau.','browser-incompatible':'Trình duyệt này không hỗ trợ WebRTC.'}[e.type]||'Lỗi kết nối. Thử cùng một mạng Wi-Fi rồi ghép lại.';
-  lnk(why);notify(why);if(R.role==='phone')$('#rmRetry').hidden=false;
+  lnk(why);notify(why);if(R.role==='phone'){$('#rmRetry').hidden=false;if(!R.paired&&!R.pin)pairFailed(why)}
 }
 function needPeer(){
   if(typeof Peer==='function'&&window.RTCPeerConnection)return true;
@@ -13538,10 +13561,14 @@ async function country(){
 }
 async function myInfo(){const type=await deviceType();return{type,name:$('#devName').value.trim()||type,country:await country()}}
 $('#devName').value=ls.get('devName','');$('#devName').onchange=e=>ls.set('devName',e.target.value.trim());
-function closePair(){R.pin='';if($('#dlgPair').open)$('#dlgPair').close()}
+function pairStep(t){$('#pairWait').textContent='⏳ '+t;$('#pairWait').hidden=false;$('#pairForm').hidden=true;$('#pairFail').hidden=true;if(!$('#dlgPair').open)$('#dlgPair').showModal()}
+function pairFailed(t){clearTimeout(R.slow);pairStep('');$('#pairWait').textContent='⚠️ '+t;$('#pairFail').hidden=false}
+$('#pRetry').onclick=()=>join(R.code);
+$('#pClose').onclick=()=>{disconnect(false);lnk('')};
+function closePair(){clearTimeout(R.slow);R.pin='';if($('#dlgPair').open)$('#dlgPair').close()}
 function startPair(){
   R.live=false;R.mineOK=R.theirOK=false;R.tries=0;R.pin=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);
-  $('#pairWait').hidden=false;$('#pairForm').hidden=true;$('#pInput').value='';$('#pState').textContent='';$('#pInput').disabled=$('#pOk').disabled=false;
+  clearTimeout(R.slow);$('#pairFail').hidden=true;$('#pairWait').textContent='⏳ Đang lấy thông tin hai thiết bị…';$('#pairWait').hidden=false;$('#pairForm').hidden=true;$('#pInput').value='';$('#pState').textContent='';$('#pInput').disabled=$('#pOk').disabled=false;
   if(!$('#dlgPair').open)$('#dlgPair').showModal();
   lnk('Chờ hai máy xác nhận');
 }
@@ -13576,7 +13603,7 @@ function pairMsg(m){
   return true;
 }
 function hostReady(){
-  clearTimeout(R.exp);R.paired=R.live=true;R.trusted=R.pairedKey;closePair();send({t:'ok'});
+  stopRing();R.paired=R.live=true;R.trusted=R.pairedKey;closePair();send({t:'ok'});
   $('#lkQR').innerHTML='';$('#lkHint').textContent='';$('#lkCode').textContent='';go('link');lnk('Đã kết nối');notify('Kết nối thiết bị thành công.');
 }
 
@@ -13590,8 +13617,8 @@ function host(){
   R.peer.on('open',()=>{
     const q=qrcode(0,'M');q.addData(text);q.make();$('#lkQR').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true});
     $('#lkCode').textContent=R.code;
-    $('#lkHint').textContent=web?'Dùng camera điện thoại quét mã này (mã hết hạn sau 5 phút).':'Trang này không mở từ địa chỉ web. Trên điện thoại, mở PAPER SCAN → Kết nối → Quét mã kết nối.';
-    lnk('Đang chờ kết nối');
+    $('#lkHint').classList.toggle('warn',!web);$('#lkHint').textContent=web?'Dùng camera điện thoại quét mã này (hết giờ sẽ tự đổi mã mới).':'CHÚ Ý: máy tính đang mở từ file nên camera điện thoại KHÔNG mở được mã này. Hãy mở PAPER SCAN bằng link web (https), hoặc quét bằng nút trong app trên điện thoại.';
+    lnk('Đang chờ kết nối');startRing();
   });
   R.peer.on('error',peerError);
   R.peer.on('disconnected',()=>{if(R.role==='host'&&!R.peer.destroyed)setTimeout(()=>R.peer?.disconnected&&R.peer.reconnect(),2000)});
@@ -13619,7 +13646,6 @@ function host(){
     });
     conn.on('close',()=>lost(conn));
   });
-  R.exp=setTimeout(()=>{if(R.role==='host'&&!R.paired){disconnect(false);lnk('Mã đã hết hạn. Hãy tạo mã mới.')}},300000);
 }
 function showLive(stream){
   $('#lkLiveBox').hidden=$('#lkFullRow').hidden=!stream;
@@ -13669,15 +13695,18 @@ async function nextReview(){
 function parseCode(t){const m=/(?:pair=|paperscan:)([A-Z2-9]{10})/.exec(t)||/^\s*([A-Z2-9]{10})\s*$/i.exec(t);return m?m[1].toUpperCase():null}
 function askPair(code){stopQR();join(code)}
 function join(code){
-  if(!needPeer())return;disconnect(false);
+  if(!needPeer()){pairStep('');pairFailed('Trình duyệt này không hỗ trợ kết nối. Hãy mở bằng Safari hoặc Chrome.');return}disconnect(false);
   R.role='phone';R.code=code;R.key=R.key||rand(16);lnk('Đang kết nối…');$('#rmBar').hidden=false;$('#rmRetry').hidden=true;
-  stopCam();R.peer=new Peer(rtcOpts());
-  R.peer.on('open',dial);R.peer.on('error',peerError);
+  stopCam();go('link');
+  pairStep('Bước 1/3: đang tới máy chủ ghép nối…');
+  R.slow=setTimeout(()=>{if(R.role==='phone'&&!R.pin&&!R.live)pairFailed($('#pairWait').textContent.includes('2/3')?'Đã thấy máy chủ nhưng không nối được với máy tính. Kiểm tra trang máy tính còn mở mã, thử cho hai máy cùng một Wi-Fi rồi tạo mã mới.':'Không tới được máy chủ ghép nối. Kiểm tra Internet, tắt VPN, và mở bằng Safari/Chrome (không mở trong Zalo, Facebook).')},25000);
+  R.peer=new Peer(rtcOpts());
+  R.peer.on('open',()=>{pairStep('Bước 2/3: đang tìm máy tính…');dial()});R.peer.on('error',peerError);
 }
 function dial(){
   if(R.role!=='phone'||!R.peer)return;
   const conn=R.peer.connect('ps-'+R.code,{reliable:true});
-  conn.on('open',()=>{R.conn=conn;watch(conn);myInfo().then(info=>{if(R.conn===conn)send({t:'hello',key:R.key,info})})});
+  conn.on('open',()=>{R.conn=conn;watch(conn);if(!R.paired)pairStep('Bước 3/3: đang trao đổi thông tin…');myInfo().then(info=>{if(R.conn===conn)send({t:'hello',key:R.key,info})})});
   conn.on('data',m=>{
     R.seen=Date.now();
     if(pairMsg(m))return;
