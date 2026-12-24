@@ -180,15 +180,15 @@ dialog::backdrop{background:#c9b8ee55;-webkit-backdrop-filter:blur(14px) saturat
 #ring.low #ringBar{stroke:var(--acc2)}
 #ringText{position:absolute;inset:0;display:grid;place-items:center;font-variant-numeric:tabular-nums;font-size:19px}
 .warn{color:var(--bad);font-weight:700}
-#dlgDog{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;padding:20px;border:0;border-radius:0;background:#fff;color:#4a3045;overflow:auto}
-#dlgDog[open]{display:flex}
-.dogbox{margin:auto;max-width:380px;text-align:center}
-.dogbox svg{width:100%;max-width:320px;height:auto}
+#dogCard{background:#fff;color:#4a3045;border-radius:20px;padding:18px;margin:12px 0}
+#dogCard[hidden]{display:none}
+.dogbox{margin:auto;max-width:420px;text-align:center}
+.dogbox svg{width:100%;max-width:240px;height:auto}
 .dogbox h2{font-size:22px;margin:14px 0 8px;color:#4a3045}
 .dogbox p{font-size:16px;line-height:1.6;white-space:pre-line;margin:0 0 18px}
 .dogbtn{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-#dlgDog button{border-radius:999px;padding:11px 20px;border:2px solid #ffd1e1;background:#fff;color:#4a3045}
-#dlgDog #dogRetry{background:#d93672;border-color:#d93672;color:#fff;font-weight:700}
+#dogCard button{border-radius:999px;padding:11px 20px;border:2px solid #ffd1e1;background:#fff;color:#4a3045}
+#dogCard #dogRetry{background:#d93672;border-color:#d93672;color:#fff;font-weight:700}
 .dogwifi{animation:dogsniff 1.6s ease-in-out infinite}
 @keyframes dogsniff{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.dogwifi{animation:none}}
@@ -247,8 +247,38 @@ dialog::backdrop{background:#c9b8ee55;-webkit-backdrop-filter:blur(14px) saturat
 </section>
 <section id="v-link">
   <div class="card"><h2>Kết nối điện thoại với máy tính</h2>
-  <p class="mut">Phiên bản 8. Cần Internet để ghép nối (máy chủ công cộng PeerJS chỉ giúp hai máy tìm nhau). Dữ liệu được mã hóa giữa hai máy; thường đi thẳng, nếu mạng chặn thì đi qua máy chủ chuyển tiếp của PeerJS. Khi ghép nối, app hỏi Cloudflare quốc gia của mạng (Cloudflare thấy địa chỉ IP). Hai máy cần dùng cùng một mạng Wi-Fi.</p>
+  <p class="mut">Phiên bản 10. Cần Internet để ghép nối (máy chủ công cộng PeerJS chỉ giúp hai máy tìm nhau). Dữ liệu được mã hóa giữa hai máy; thường đi thẳng, nếu mạng chặn thì đi qua máy chủ chuyển tiếp của PeerJS. Khi ghép nối, app hỏi Cloudflare quốc gia của mạng (Cloudflare thấy địa chỉ IP). Hai máy cần dùng cùng một mạng Wi-Fi.</p>
   <p><b id="lkState" role="status"></b></p>
+  <div id="dogCard" role="alert" hidden>
+<div class="dogbox">
+<svg viewBox="0 0 320 250" role="img" aria-label="Chú cún đi lạc đang cõng cục wifi trên lưng">
+ <path d="M8 232c50-22 82 12 136-4s92-26 168-6" fill="none" stroke="#d9c7ee" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>
+ <g stroke="#5a3b2e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M70 158c-28-2-38-24-28-42 14 3 16 24 38 26z" fill="#f3b66b"/>
+  <path d="M90 180v32q0 11 12 11t12-11v-26M186 184v28q0 11 12 11t12-11v-34" fill="#f3b66b"/>
+  <path d="M66 164c0-32 30-42 76-42s74 12 74 40-30 36-76 36-74-8-74-34z" fill="#f8c887"/>
+  <path d="M122 190v24q0 11 12 11t12-11v-18M158 194v20q0 11 12 11t12-11v-24" fill="#f8c887"/>
+  <path d="M112 124q18 34 4 70" fill="none" stroke="#ff7fa8" stroke-width="9"/>
+  <rect x="90" y="96" width="66" height="34" rx="12" fill="#8fd3ff"/>
+  <path d="M106 96V78" fill="none"/><circle cx="106" cy="74" r="5" fill="#ff7fa8"/>
+  <circle cx="224" cy="124" r="52" fill="#f8c887"/>
+  <path d="M188 82c-28-4-38 34-24 58 20 2 30-22 34-44zM256 80c30-2 42 36 28 60-20 2-32-22-36-46z" fill="#c9824a"/>
+  <ellipse cx="228" cy="145" rx="27" ry="20" fill="#fff3df"/>
+  <path d="M228 143v9m0 0q-6 8-13 2m13-2q6 8 13 2" fill="none" stroke-width="3"/>
+  <path d="M193 101q8-10 19-7M263 101q-8-10-19-7" fill="none" stroke-width="3"/>
+ </g>
+ <ellipse cx="228" cy="136" rx="9" ry="6.5" fill="#5a3b2e"/>
+ <g fill="#3b261d"><circle cx="205" cy="116" r="8"/><circle cx="251" cy="116" r="8"/></g>
+ <g fill="#fff"><circle cx="208" cy="113" r="3"/><circle cx="254" cy="113" r="3"/></g>
+ <g fill="#ff9dbb" opacity=".65"><ellipse cx="190" cy="136" rx="9" ry="6"/><ellipse cx="267" cy="136" rx="9" ry="6"/></g>
+ <path d="M277 112q10 14 0 19t-7-7z" fill="#8fd3ff"/>
+ <g class="dogwifi" fill="none" stroke="#7b5cd6" stroke-width="7" stroke-linecap="round"><path d="M111 61q12-11 24 0M99 47q24-23 48 0M87 33q36-35 72 0"/></g>
+ <g fill="none" stroke="#7b5cd6" stroke-width="6" stroke-linecap="round"><path d="M270 36q1-13 14-12t11 13q-2 7-11 11v7"/></g><circle cx="284" cy="67" r="4" fill="#7b5cd6"/>
+</svg>
+<h2 id="dogTitle">Cún không tìm thấy lối mạng!</h2>
+<p id="dogText"></p>
+<div class="dogbtn"><button id="dogRetry">Cho Cún tìm lại</button><button id="dogClose">Để sau nha</button></div>
+</div></div>
   <div id="lkStart">
     <div class="row"><input type="text" id="devName" maxlength="40" aria-label="Tên thiết bị này" placeholder="Đặt tên cho máy này (không bắt buộc)"></div>
     <div class="row"><button class="pri" id="lkMake">Máy này là máy tính: tạo mã QR</button></div>
@@ -319,37 +349,6 @@ dialog::backdrop{background:#c9b8ee55;-webkit-backdrop-filter:blur(14px) saturat
 <p class="mut" id="pState" role="status"></p>
 <div class="row"><button class="pri" id="pOk">Xác nhận</button><button type="button" class="bad" id="pNo">Từ chối</button></div>
 </form></dialog>
-
-<dialog id="dlgDog" aria-labelledby="dogTitle">
-<div class="dogbox">
-<svg viewBox="0 0 320 250" role="img" aria-label="Chú cún đi lạc đang cõng cục wifi trên lưng">
- <path d="M8 232c50-22 82 12 136-4s92-26 168-6" fill="none" stroke="#d9c7ee" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>
- <g stroke="#5a3b2e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-  <path d="M70 158c-28-2-38-24-28-42 14 3 16 24 38 26z" fill="#f3b66b"/>
-  <path d="M90 180v32q0 11 12 11t12-11v-26M186 184v28q0 11 12 11t12-11v-34" fill="#f3b66b"/>
-  <path d="M66 164c0-32 30-42 76-42s74 12 74 40-30 36-76 36-74-8-74-34z" fill="#f8c887"/>
-  <path d="M122 190v24q0 11 12 11t12-11v-18M158 194v20q0 11 12 11t12-11v-24" fill="#f8c887"/>
-  <path d="M112 124q18 34 4 70" fill="none" stroke="#ff7fa8" stroke-width="9"/>
-  <rect x="90" y="96" width="66" height="34" rx="12" fill="#8fd3ff"/>
-  <path d="M106 96V78" fill="none"/><circle cx="106" cy="74" r="5" fill="#ff7fa8"/>
-  <circle cx="224" cy="124" r="52" fill="#f8c887"/>
-  <path d="M188 82c-28-4-38 34-24 58 20 2 30-22 34-44zM256 80c30-2 42 36 28 60-20 2-32-22-36-46z" fill="#c9824a"/>
-  <ellipse cx="228" cy="145" rx="27" ry="20" fill="#fff3df"/>
-  <path d="M228 143v9m0 0q-6 8-13 2m13-2q6 8 13 2" fill="none" stroke-width="3"/>
-  <path d="M193 101q8-10 19-7M263 101q-8-10-19-7" fill="none" stroke-width="3"/>
- </g>
- <ellipse cx="228" cy="136" rx="9" ry="6.5" fill="#5a3b2e"/>
- <g fill="#3b261d"><circle cx="205" cy="116" r="8"/><circle cx="251" cy="116" r="8"/></g>
- <g fill="#fff"><circle cx="208" cy="113" r="3"/><circle cx="254" cy="113" r="3"/></g>
- <g fill="#ff9dbb" opacity=".65"><ellipse cx="190" cy="136" rx="9" ry="6"/><ellipse cx="267" cy="136" rx="9" ry="6"/></g>
- <path d="M277 112q10 14 0 19t-7-7z" fill="#8fd3ff"/>
- <g class="dogwifi" fill="none" stroke="#7b5cd6" stroke-width="7" stroke-linecap="round"><path d="M111 61q12-11 24 0M99 47q24-23 48 0M87 33q36-35 72 0"/></g>
- <g fill="none" stroke="#7b5cd6" stroke-width="6" stroke-linecap="round"><path d="M270 36q1-13 14-12t11 13q-2 7-11 11v7"/></g><circle cx="284" cy="67" r="4" fill="#7b5cd6"/>
-</svg>
-<h2 id="dogTitle">Cún không tìm thấy lối mạng!</h2>
-<p id="dogText"></p>
-<div class="dogbtn"><button id="dogRetry">Cho Cún tìm lại</button><button id="dogClose">Để sau nha</button></div>
-</div></dialog>
 
 <div id="toast" role="status"></div>
 
@@ -13559,6 +13558,7 @@ function startRing(){
   tick();R.ringT=setInterval(tick,500);
 }
 function disconnect(tell=true){
+  hideDog();
   stopRing();clearTimeout(R.slow);
   if(tell)send({t:'bye'});
   const p=R.peer;clearInterval(R.timer);clearTimeout(R.exp);stopQR();unshare();showLive(null);
@@ -13580,7 +13580,7 @@ function watch(conn){
 function peerError(e){
   console.warn(e.type,e.message);
   const why={'peer-unavailable':'Không tìm thấy máy tính. Mã đã hết hạn hoặc trang trên máy tính đã đóng.','network':'Không tới được máy chủ ghép nối. Kiểm tra Internet.','server-error':'Máy chủ ghép nối đang lỗi, thử lại sau.','browser-incompatible':'Trình duyệt này không hỗ trợ WebRTC.'}[e.type]||'Lỗi kết nối. Thử cùng một mạng Wi-Fi rồi ghép lại.';
-  lnk(why);notify(why);if(!R.live&&['network','server-error','socket-error','socket-closed','webrtc','peer-unavailable'].includes(e.type))showDog(e.type==='peer-unavailable'?DOG_OLD:DOG);if(R.role==='phone'){$('#rmRetry').hidden=false;if(!R.paired&&!R.pin)pairFailed(why)}
+  lnk(why);const lost_=!R.live&&['network','server-error','socket-error','socket-closed','webrtc','peer-unavailable'].includes(e.type);if(lost_&&!R.pin)showDog(e.type==='peer-unavailable'?DOG_OLD:DOG);else notify(why);if(R.role==='phone'){$('#rmRetry').hidden=false;if(!R.paired&&!R.pin)pairFailed(why)}
 }
 function needPeer(){
   if(typeof Peer==='function'&&window.RTCPeerConnection)return true;
@@ -13605,7 +13605,7 @@ async function country(){
 async function myInfo(){const type=await deviceType();return{type,name:$('#devName').value.trim()||type,country:await country()}}
 $('#devName').value=ls.get('devName','');$('#devName').onchange=e=>ls.set('devName',e.target.value.trim());
 function pairStep(t){$('#pairWait').textContent='⏳ '+t;$('#pairWait').hidden=false;$('#pairForm').hidden=true;$('#pairFail').hidden=true;if(!$('#dlgPair').open)$('#dlgPair').showModal()}
-function pairFailed(t){clearTimeout(R.slow);pairStep('');$('#pairWait').textContent='⚠️ '+t;$('#pairFail').hidden=false}
+function pairFailed(t){closePair();lnk(t);$('#rmRetry').hidden=false}
 $('#pRetry').onclick=()=>join(R.code);
 $('#pClose').onclick=()=>{disconnect(false);lnk('')};
 function closePair(){clearTimeout(R.slow);R.pin='';if($('#dlgPair').open)$('#dlgPair').close()}
@@ -13651,10 +13651,10 @@ function hostReady(){
 }
 
 /* Màn hình Cún lạc mạng */
-const DOG='Gâu gâu… Cún cõng wifi đi mãi mà chưa thấy thiết bị của bạn 🥺\nBạn tắt VPN (nếu đang bật), rồi cho điện thoại và máy tính vào cùng một Wi-Fi để Cún tìm thấy thiết bị bạn nhé!\nCún cảm ơn bạn nhiều lắm nè 🐾';
+const DOG='Gâu gâu… Cún cõng wifi đi mãi mà chưa thấy thiết bị của bạn 🥺\nBạn tắt VPN (nếu đang bật), rồi bật dữ liệu di động hoặc Wi-Fi để Cún tìm thấy thiết bị bạn nhé! (Hai máy chung một Wi-Fi là Cún tìm nhanh nhất đó!)\nCún cảm ơn bạn nhiều lắm nè 🐾';
 const DOG_OLD='Gâu… Cún đánh hơi theo mã cũ mà không thấy máy tính đâu cả 🥺\nBạn mở mã QR mới trên máy tính rồi quét lại giúp Cún nha!\nCún cảm ơn bạn nhiều lắm nè 🐾';
-function showDog(text=DOG){$('#dogText').textContent=text;if(!$('#dlgDog').open)$('#dlgDog').showModal()}
-function hideDog(){if($('#dlgDog').open)$('#dlgDog').close()}
+function showDog(text=DOG){$('#dogText').textContent=text;$('#dogCard').hidden=false}
+function hideDog(){$('#dogCard').hidden=true}
 $('#dogClose').onclick=hideDog;
 $('#dogRetry').onclick=()=>{
   if(!navigator.onLine){notify('Máy vẫn chưa có mạng, bạn bật Wi-Fi giúp Cún nha.');return}
