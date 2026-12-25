@@ -247,7 +247,7 @@ dialog::backdrop{background:#c9b8ee55;-webkit-backdrop-filter:blur(14px) saturat
 </section>
 <section id="v-link">
   <div class="card"><h2>Kết nối điện thoại với máy tính</h2>
-  <p class="mut">Phiên bản 12. Cần Internet để ghép nối (máy chủ công cộng PeerJS chỉ giúp hai máy tìm nhau). Dữ liệu được mã hóa giữa hai máy; thường đi thẳng, nếu mạng chặn thì đi qua máy chủ chuyển tiếp của PeerJS. Khi ghép nối, app hỏi Cloudflare quốc gia của mạng (Cloudflare thấy địa chỉ IP). Hai máy cần dùng cùng một mạng Wi-Fi.</p>
+  <p class="mut">Phiên bản 13. Cần Internet để ghép nối (máy chủ công cộng PeerJS chỉ giúp hai máy tìm nhau). Dữ liệu được mã hóa giữa hai máy; thường đi thẳng, nếu mạng chặn thì đi qua máy chủ chuyển tiếp của PeerJS. Khi ghép nối, app hỏi Cloudflare quốc gia của mạng (Cloudflare thấy địa chỉ IP). Hai máy cần dùng cùng một mạng Wi-Fi.</p>
   <p><b id="lkState" role="status"></b></p>
   <div id="dogCard" role="alert" hidden>
 <div class="dogbox">
@@ -13918,12 +13918,24 @@ stage.onpointerup=e=>{
   }else if(!V.mode&&V.z===1&&Math.abs(e.clientX-start.x)>60)step(e.clientX<start.x?1:-1);
 };
 stage.onpointercancel=e=>pts.delete(e.pointerId);
+/* Ảnh tối thì làm sáng, đủ sáng thì giữ nguyên */
+const DARK=105,TARGET=140;
+function light(src){
+  const t=scaled(src,200),d=ctx2(t).getImageData(0,0,t.width,t.height).data;
+  let m=0;for(let p=0;p<d.length;p+=4)m+=.299*d[p]+.587*d[p+1]+.114*d[p+2];
+  m/=d.length/4;if(m>=DARK)return src;
+  const o=canvas(src.width,src.height),g=ctx2(o);g.drawImage(src,0,0);
+  const i=g.getImageData(0,0,o.width,o.height),x=i.data,gm=Math.max(.45,Math.log(TARGET/255)/Math.log(Math.max(m,1)/255));
+  const lut=Uint8ClampedArray.from({length:256},(_,v)=>255*Math.pow(v/255,gm));
+  for(let p=0;p<x.length;p+=4){x[p]=lut[x[p]];x[p+1]=lut[x[p+1]];x[p+2]=lut[x[p+2]]}
+  g.putImageData(i,0,0);return o;
+}
 /* Mỗi lần chụp: tự căn góc, cắt, xử lý rồi lưu một ảnh riêng (ảnh gốc vẫn được giữ) */
 async function savePhoto(c,orig){
   const id=uid(),docId=uid(),full=[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}],now=Date.now();
   const det=detect(c),adj={brightness:0,contrast:0,sharpness:0,shadows:0,exposure:0},mode=det.pts?ls.get('filter','document'):'original';
   const out=det.pts?filter(warp(c,det.pts,2200),mode,adj,false):c;
-  await DB.put('pages',{id,docId,orig:orig||await toBlob(c,'image/jpeg',.95),...await makePage(out),corners:det.pts||full,mode,adj,denoise:false,rot:0});
+  await DB.put('pages',{id,docId,orig:orig||await toBlob(c,'image/jpeg',.95),...await makePage(light(out)),corners:det.pts||full,mode,adj,denoise:false,rot:0});
   await DB.put('docs',{id:docId,name:'Ảnh '+new Date().toLocaleString('vi-VN'),folder:'',fav:false,deleted:0,created:now,updated:now,pages:[id]});
   renderLib();return docId;
 }
